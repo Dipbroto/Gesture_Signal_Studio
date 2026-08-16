@@ -1,0 +1,25 @@
+gesture_signal_studio/
+├── venv/                    # created by python -m venv, never edit by hand
+├── hand_tracker.py          # Phase 1: MediaPipe wrapper + gesture helpers
+├── gesture_mapping.py       # Phase 2: map_range() and gesture→parameter logic
+├── image_dsp.py             # Phase 3: convolution, FFT filters, CLAHE, blur
+├── audio_dsp.py             # Phase 4: gain, EQ, gate, VAD, filter design
+├── main.py                  # Phase 5–6: wires everything together, launches GUI
+├── gui/
+│   ├── __init__.py
+│   ├── main_window.py       # Phase 6: PySide6 window layout
+│   ├── style.qss            # your soothing theme stylesheet
+│   └── widgets.py           # custom panels (video feed, plots, controls)
+├── workers/
+│   ├── __init__.py
+│   ├── video_worker.py      # QThread for camera + hand tracking
+│   └── audio_worker.py      # sounddevice stream handling
+├── tests/
+│   ├── test_images/         # sample frames for testing image_dsp functions
+│   └── test_audio/          # sample .wav files for testing audio_dsp functions
+├── .vscode/
+│   ├── launch.json          # auto-created when you first hit F5
+│   └── settings.json        # auto-created when you select the interpreter
+├── .gitignore                # exclude venv/, __pycache__/, *.pyc
+├── requirements.txt
+└── README.md

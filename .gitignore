@@ -1,0 +1,16 @@
+# Virtual environment folder
+venv/
+.venv/
+
+# Python cache & compiled files
+__pycache__/
+*.pyc
+
+# IDE settings
+.vscode/
+.idea/
+
+# Media output files (if saving recordings)
+*.avi
+*.mp4
+*.wav

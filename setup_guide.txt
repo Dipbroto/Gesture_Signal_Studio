@@ -1,0 +1,112 @@
+SETUP GUIDE - HOW TO RUN THIS PROJECT ON A NEW LAPTOP
+========================================================
+
+This is for after you do "git clone" and get the project folder.
+Follow these steps one by one.
+
+
+STEP 1: Install the basic tools (only if not already installed)
+------------------------------------------------------------
+- Install Python (version 3.9 to 3.12) from python.org
+  On Windows setup screen, check the box "Add Python to PATH"
+- Install Git from git-scm.com
+- Install VS Code from code.visualstudio.com (optional but easier to use)
+
+
+STEP 2: Clone the project
+------------------------------------------------------------
+Open terminal (or VS Code terminal) and run:
+
+    git clone <repo-link-here>
+    cd 2-2_PROJECT
+
+(replace <repo-link-here> with the actual github link)
+
+
+STEP 3: Create a virtual environment
+------------------------------------------------------------
+This keeps all packages separate from the rest of your computer.
+
+    python -m venv venv
+
+
+STEP 4: Turn on the virtual environment
+------------------------------------------------------------
+Windows:
+    venv\Scripts\activate
+
+Mac / Linux:
+    source venv/bin/activate
+
+After this you should see (venv) written at the start of your terminal line.
+You must do this every time before running the code.
+
+
+STEP 5: Install all required packages
+------------------------------------------------------------
+With (venv) still on, run:
+
+    pip install -r requirements.txt
+
+This will install everything the project needs in one go.
+
+
+STEP 6: Download the hand tracking model file
+------------------------------------------------------------
+This file is NOT included when you clone the repo (it was excluded on purpose
+because it is a big file). You need to download it yourself.
+
+Run this command inside the project folder:
+
+    curl -o assets/hand_landmarker.task -L https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+
+If curl does not work on your system:
+  1. Open this link in your browser:
+     https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+  2. It will download a file
+  3. Move that file into the "assets" folder inside the project
+  4. Make sure the file is named exactly: hand_landmarker.task
+
+
+STEP 7: Run the code
+------------------------------------------------------------
+Make sure (venv) is still on, then run:
+
+    python hand_tracker.py
+
+
+STEP 8: What you should see
+------------------------------------------------------------
+A camera window will open showing your webcam.
+When you show your hand, green lines and red dots will appear on it,
+tracking your hand in real time.
+
+Press "q" on keyboard to close the window.
+Or just close the window normally.
+
+
+TROUBLESHOOTING
+========================================================
+
+Problem: "ModuleNotFoundError: No module named ..."
+Fix: Your virtual environment is not turned on.
+     Go back to Step 4 and check (venv) is showing in terminal.
+
+Problem: "Camera not opened" message shows
+Fix: Another app might be using your camera, close it.
+     Also check your laptop camera permission settings.
+
+Problem: Error saying hand_landmarker.task not found
+Fix: The model file is missing. Go back to Step 6 and download it again.
+     Make sure it is inside the "assets" folder.
+
+Problem: pip install is very slow or fails
+Fix: Check your internet connection.
+     Try running the command again.
+
+
+QUICK STEPS SUMMARY (once everything above is done, use this next time)
+========================================================
+1. cd 2-2_PROJECT
+2. venv\Scripts\activate        (Windows)   or   source venv/bin/activate   (Mac/Linux)
+3. python hand_tracker.py

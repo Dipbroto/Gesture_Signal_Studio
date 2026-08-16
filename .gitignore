@@ -14,3 +14,5 @@ __pycache__/
 *.avi
 *.mp4
 *.wav
+
+hand_landmarker.task

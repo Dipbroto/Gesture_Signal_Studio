@@ -1,0 +1,132 @@
+# Gesture Signal Studio — Comprehensive Gesture Guide 🖐️📊
+
+This guide explains exactly how to control the signal processing parameters using your hands in front of the webcam.
+
+## General Rules
+*   **Left Hand** usually controls primary parameters (like frequency or the main signal).
+*   **Right Hand** usually controls secondary parameters (like amplitude or the secondary signal/kernel).
+*   **Height (Y-axis)** is controlled by moving your hand up and down. (Higher up = Higher value).
+*   **Horizontal Position (X-axis)** is controlled by moving your hand left and right.
+*   **Pinch Distance** is the distance between your thumb and index fingertip.
+*   **Finger Count** is the number of fingers you are holding up (1 to 5).
+*   **Fist** means all fingers are folded down.
+*   **Wrist Angle** is the rotation/tilt of your wrist.
+
+---
+
+## 🎵 Mode 1: Signal Generator
+*Generates and combines two continuous signals (Signal A and Signal B).*
+
+**Left Hand (Controls Signal A):**
+*   **Height (Up/Down):** Changes the Frequency (1 Hz – 50 Hz).
+*   **Pinch Distance:** Changes the Amplitude (0.0 – 2.0).
+*   **Wrist Angle:** Changes the Phase Shift (-180° to 180°).
+*   **Fingers Up:** Selects the waveform:
+    *   1 finger = Sine wave
+    *   2 fingers = Square wave
+    *   3 fingers = Triangle wave
+    *   4 or 5 fingers = Sawtooth wave
+*   **Fist Closed:** Multiplies Signal A and Signal B (AM modulation). (Open hand = Adds the signals).
+
+**Right Hand (Controls Signal B):**
+*   **Height (Up/Down):** Changes the Frequency (1 Hz – 50 Hz).
+*   **Pinch Distance:** Changes the Amplitude (0.0 – 2.0).
+*   **Wrist Angle:** Changes the Phase Shift (-180° to 180°).
+*   **Fingers Up:** Selects the waveform (same as Left Hand).
+
+---
+
+## 🔄 Mode 2: Convolution
+*Visualizes the linear convolution (flip-and-slide) of an input signal and a kernel.*
+
+**Left Hand (Controls Input Signal $x[n]$):**
+*   **Height (Up/Down):** Changes the width/duration of the input pulse.
+*   **Fingers Up:** Selects the shape of the input signal:
+    *   1 finger = Rectangular Pulse
+    *   2 fingers = Triangle Pulse
+    *   3 fingers = Exponential curve
+    *   4 fingers = Gaussian bell curve
+    *   5 fingers = Sinc function
+
+**Right Hand (Controls Kernel $h[n]$):**
+*   **Height (Up/Down):** Changes the width of the kernel.
+*   **Fingers Up:** Selects the shape of the kernel (same as Left Hand).
+
+**Either Hand:**
+*   **Pinch Fingers Together:** Freezes/pauses the sliding animation so you can inspect the overlap area. Release to continue.
+
+---
+
+## 📊 Mode 3: Fourier Lab
+*Explores Fourier series synthesis, DFT, FFT, and spectral leakage.*
+
+**Left Hand:**
+*   **Height (Up/Down):** Changes the fundamental frequency of the signal.
+*   **Pinch Distance:** Zooms in/out on the time-domain plot.
+*   **Fingers Up:** Selects the Windowing function applied before FFT:
+    *   1 finger = Rectangular (No window)
+    *   2 fingers = Hamming window
+    *   3 fingers = Hanning window
+    *   4 fingers = Blackman window
+    *   5 fingers = Kaiser window
+
+**Right Hand:**
+*   **Height (Up/Down):** Changes the amplitude of the signal.
+*   **Fingers Up:** Controls the target wave for the Fourier Series AND the number of harmonics used to reconstruct it (e.g., 3 fingers = Triangle wave built with 3 harmonics).
+*   **Pinch Fingers Together:** Shows a speed comparison overlay between manual DFT and numpy FFT.
+
+---
+
+## 🎚️ Mode 4: Sampling
+*Demonstrates the Nyquist-Shannon sampling theorem, aliasing, and reconstruction.*
+
+**Left Hand:**
+*   **Height (Up/Down):** Changes the **Sampling Rate** ($f_s$) from 5 Hz to 500 Hz.
+*   **Pinch Distance:** Changes the **Quantization Bit Depth** (from 2-bit up to 16-bit).
+*   **Fingers Up:** Selects the continuous signal type:
+    *   1 finger = Sine wave
+    *   2 fingers = Multi-frequency Sine (complex wave)
+    *   3 fingers = Square wave
+    *   4 fingers = Chirp signal (swept frequency)
+
+**Right Hand:**
+*   **Height (Up/Down):** Changes the **Signal Frequency** from 1 Hz to 100 Hz.
+    *   *(Note: Try moving your right hand higher than your left hand to trigger Aliasing!)*
+
+---
+
+## 🔧 Mode 5: Filter Design
+*Designs digital IIR filters (Butterworth, Chebyshev, etc.) and analyzes their frequency/pole-zero responses.*
+
+**Left Hand:**
+*   **Horizontal (Left/Right):** Changes the Cutoff Frequency ($f_c$). Moving right increases the cutoff (10 Hz to 10 kHz).
+*   **Height (Up/Down):** Changes the Filter Order (1 to 10).
+*   **Fingers Up:** Selects the Filter Response Type:
+    *   1 finger = Lowpass
+    *   2 fingers = Highpass
+    *   3 fingers = Bandpass
+    *   4 or 5 fingers = Bandstop
+
+**Right Hand:**
+*   **Horizontal (Left/Right):** Changes the Bandwidth (only applies to Bandpass/Bandstop filters).
+*   **Fingers Up:** Selects the Filter Design Algorithm:
+    *   1 finger = Butterworth (Maximally flat)
+    *   2 fingers = Chebyshev Type I (Ripple in passband)
+    *   3 fingers = Chebyshev Type II (Ripple in stopband)
+    *   4 fingers = Elliptic (Steepest rolloff)
+    *   5 fingers = Bessel (Linear phase)
+
+---
+
+## 📐 Mode 6: Transform Explorer
+*Place poles and zeros on the s-plane (Laplace) or z-plane (Z-transform) to see how they affect the system response.*
+
+**Left Hand:**
+*   **Pinch & Drag:** Drop and drag a **Pole** (x) onto the complex plane. (Releasing the pinch leaves the pole there).
+*   **Fingers Up:** Switches between domains:
+    *   1 or 2 fingers = **s-plane** (Continuous-time Laplace Transform)
+    *   3+ fingers = **z-plane** (Discrete-time Z-Transform)
+
+**Right Hand:**
+*   **Pinch & Drag:** Drop and drag a **Zero** (o) onto the complex plane.
+*   **Fist Closed:** Clears all poles and zeros from the screen.

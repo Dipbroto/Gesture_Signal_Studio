@@ -1,0 +1,193 @@
+/* ═══════════════════════════════════════════════════════════════
+   style.qss — Dark Theme for Gesture Signal Studio
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Global ─────────────────────────────────────────────────── */
+QWidget {
+    background-color: #1a1a2e;
+    color: #e0e0e0;
+    font-family: "Segoe UI", "Arial", sans-serif;
+    font-size: 13px;
+}
+
+QMainWindow {
+    background-color: #0f0f1e;
+}
+
+/* ── Labels ─────────────────────────────────────────────────── */
+QLabel {
+    color: #c8c8d8;
+    padding: 2px;
+}
+
+QLabel#title_label {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffffff;
+    padding: 8px;
+}
+
+QLabel#mode_label {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+QLabel#status_label {
+    font-size: 11px;
+    color: #8888aa;
+    padding: 4px 8px;
+}
+
+QLabel#param_label {
+    font-size: 12px;
+    font-family: "Consolas", "Courier New", monospace;
+    color: #aabbcc;
+    padding: 2px 6px;
+}
+
+/* ── Group boxes / panels ───────────────────────────────────── */
+QGroupBox {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    margin-top: 12px;
+    padding: 14px 8px 8px 8px;
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 14px;
+    padding: 0 6px;
+    color: #aabbdd;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+/* ── Buttons ────────────────────────────────────────────────── */
+QPushButton {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #d0d0e0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: bold;
+}
+
+QPushButton:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+QPushButton:pressed {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+QPushButton:checked {
+    background-color: rgba(100, 200, 255, 0.2);
+    border-color: rgba(100, 200, 255, 0.5);
+    color: #ffffff;
+}
+
+/* Mode buttons — each mode gets its own accent on hover */
+QPushButton#mode_btn_1:checked { background-color: rgba(255, 200, 0, 0.25); border-color: #FFC800; }
+QPushButton#mode_btn_2:checked { background-color: rgba(100, 100, 255, 0.25); border-color: #6464FF; }
+QPushButton#mode_btn_3:checked { background-color: rgba(100, 255, 100, 0.25); border-color: #64FF64; }
+QPushButton#mode_btn_4:checked { background-color: rgba(100, 255, 255, 0.25); border-color: #64FFFF; }
+QPushButton#mode_btn_5:checked { background-color: rgba(255, 100, 100, 0.25); border-color: #FF6464; }
+QPushButton#mode_btn_6:checked { background-color: rgba(255, 100, 200, 0.25); border-color: #FF64C8; }
+
+/* ── Tab bar ────────────────────────────────────────────────── */
+QTabWidget::pane {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+QTabBar::tab {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #8899aa;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding: 6px 14px;
+    margin-right: 2px;
+}
+
+QTabBar::tab:selected {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+QTabBar::tab:hover:!selected {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #c0c0d0;
+}
+
+/* ── Scroll bars ────────────────────────────────────────────── */
+QScrollBar:vertical {
+    width: 8px;
+    background: transparent;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    min-height: 30px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+    height: 0;
+    background: transparent;
+}
+
+QScrollBar:horizontal {
+    height: 8px;
+    background: transparent;
+}
+
+QScrollBar::handle:horizontal {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    min-width: 30px;
+}
+
+/* ── Splitter ───────────────────────────────────────────────── */
+QSplitter::handle {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+QSplitter::handle:horizontal {
+    width: 3px;
+}
+
+QSplitter::handle:vertical {
+    height: 3px;
+}
+
+/* ── Status bar ─────────────────────────────────────────────── */
+QStatusBar {
+    background-color: #0f0f1e;
+    color: #6677aa;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    font-size: 11px;
+}
+
+/* ── Tooltips ───────────────────────────────────────────────── */
+QToolTip {
+    background-color: #2a2a3e;
+    color: #d0d0e0;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    padding: 4px 8px;
+}

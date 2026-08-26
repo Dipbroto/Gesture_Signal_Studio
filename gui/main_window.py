@@ -116,6 +116,15 @@ class MainWindow(QMainWindow):
         self.hand_status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         camera_layout.addWidget(self.hand_status_label)
 
+        # Guide label under status
+        self.guide_label = QLabel()
+        self.guide_label.setObjectName("guide_label")
+        self.guide_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.guide_label.setWordWrap(True)
+        self.guide_label.setStyleSheet("padding: 10px; background-color: rgba(0, 0, 0, 0.2); border-radius: 5px;")
+        camera_layout.addWidget(self.guide_label)
+        camera_layout.addStretch()
+
         splitter.addWidget(camera_group)
 
         # Right: Plots (stacked, one per mode — only active one visible)
@@ -173,6 +182,75 @@ class MainWindow(QMainWindow):
         self.mode_label.setStyleSheet(
             f"color: {color}; border: 1px solid {color}; "
             f"background-color: rgba(255,255,255,0.05);"
+        )
+
+        guides = {
+            Mode.SIGNAL_GENERATOR: (
+                "<b>Left Hand (Signal A):</b><br>"
+                "• Y-axis: Frequency<br>"
+                "• Pinch: Amplitude<br>"
+                "• Wrist Angle: Phase<br>"
+                "• Fingers: Waveform<br>"
+                "• Fist: Multiply (Default: Add)<br><br>"
+                "<b>Right Hand (Signal B):</b><br>"
+                "• Y-axis: Frequency<br>"
+                "• Pinch: Amplitude<br>"
+                "• Wrist Angle: Phase<br>"
+                "• Fingers: Waveform"
+            ),
+            Mode.CONVOLUTION: (
+                "<b>Left Hand (Input x[n]):</b><br>"
+                "• Y-axis: Signal Duration<br>"
+                "• Fingers: Input Shape<br>"
+                "• Pinch: Freeze Animation<br><br>"
+                "<b>Right Hand (Kernel h[n]):</b><br>"
+                "• Y-axis: Kernel Width<br>"
+                "• Fingers: Kernel Shape<br>"
+                "• Pinch: Freeze Animation"
+            ),
+            Mode.FOURIER_LAB: (
+                "<b>Left Hand:</b><br>"
+                "• Y-axis: Signal Frequency<br>"
+                "• Pinch: Zoom Plot<br>"
+                "• Fingers: Windowing Function<br><br>"
+                "<b>Right Hand:</b><br>"
+                "• Y-axis: Amplitude<br>"
+                "• Fingers: Harmonic Count / Target Waveform<br>"
+                "• Pinch: Show DFT vs FFT comparison"
+            ),
+            Mode.SAMPLING: (
+                "<b>Left Hand (ADC):</b><br>"
+                "• Y-axis: Sampling Rate<br>"
+                "• Pinch: Quantization Bits<br>"
+                "• Fingers: Signal Type<br><br>"
+                "<b>Right Hand (Signal):</b><br>"
+                "• Y-axis: Signal Frequency<br>"
+                "• Pinch: Show ZOH / FOH Reconstruction"
+            ),
+            Mode.FILTER_DESIGN: (
+                "<b>Left Hand:</b><br>"
+                "• X-axis: Cutoff Frequency<br>"
+                "• Y-axis: Filter Order<br>"
+                "• Fingers: Filter Response (Low/High/Band)<br><br>"
+                "<b>Right Hand:</b><br>"
+                "• X-axis: Bandwidth<br>"
+                "• Fingers: Filter Design (Butter/Cheby/etc)<br>"
+                "• Pinch: Apply to Audio (Warning: Loud!)"
+            ),
+            Mode.TRANSFORM_EXPLORER: (
+                "<b>Left Hand (Poles):</b><br>"
+                "• Pinch & Drag: Place Pole<br>"
+                "• Fingers: s-plane (Continuous) vs z-plane (Discrete)<br>"
+                "• Fist: 3D View<br><br>"
+                "<b>Right Hand (Zeros):</b><br>"
+                "• Pinch & Drag: Place Zero<br>"
+                "• Fist: Clear All Poles & Zeros"
+            ),
+        }
+        
+        self.guide_label.setText(
+            f"<h3 style='color: {color}; margin-bottom: 5px; margin-top: 0px;'>{name} Guide</h3>"
+            f"<p style='color: #c8c8d8; font-size: 14px; line-height: 1.4;'>{guides.get(mode, '')}</p>"
         )
 
     def _on_mode_changed(self, mode: Mode):

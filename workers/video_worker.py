@@ -45,6 +45,7 @@ class VideoWorker(QThread):
         self._mode_color = (0, 200, 255)
         self._mutex = QMutex()
         self._frame_buf = None
+        self._latest_raw_frame = None
 
         # MediaPipe detector (created in run() so it lives in the worker thread)
         self._detector = None
@@ -58,6 +59,13 @@ class VideoWorker(QThread):
 
     def stop(self):
         self._running = False
+
+    def get_raw_frame(self):
+        """Returns a copy of the latest raw BGR frame from the camera."""
+        self._mutex.lock()
+        frame = self._latest_raw_frame.copy() if self._latest_raw_frame is not None else None
+        self._mutex.unlock()
+        return frame
 
     def run(self):
         """Main loop — runs on the worker thread."""
@@ -94,6 +102,10 @@ class VideoWorker(QThread):
 
             frame = cv.flip(frame, 1)
             h, w, _ = frame.shape
+            
+            self._mutex.lock()
+            self._latest_raw_frame = frame.copy()
+            self._mutex.unlock()
 
             # Detect hands — MediaPipe needs RGB
             rgb = cv.cvtColor(frame, cv.COLOR_BGR2RGB)

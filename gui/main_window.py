@@ -20,7 +20,8 @@ from PySide6.QtGui import QKeyEvent
 from gui.video_widget import VideoWidget
 from gui.plot_widgets import (
     SignalGeneratorPlot, ConvolutionPlot, FourierPlot,
-    SamplingPlot, FilterPlot, TransformPlot,
+    SamplingPlot, FilterPlot, TransformPlot, SignalMatchPlot,
+    ImageFilterPlot
 )
 from gesture_mapping import (
     Mode, MODE_NAMES, MODE_ICONS, MODE_COLORS_HEX, ModeManager,
@@ -138,6 +139,8 @@ class MainWindow(QMainWindow):
             Mode.SAMPLING:           SamplingPlot(),
             Mode.FILTER_DESIGN:      FilterPlot(),
             Mode.TRANSFORM_EXPLORER: TransformPlot(),
+            Mode.SIGNAL_MATCH_GAME:  SignalMatchPlot(),
+            Mode.IMAGE_FILTER:       ImageFilterPlot(),
         }
 
         for mode, pw in self.plot_widgets.items():
@@ -169,7 +172,7 @@ class MainWindow(QMainWindow):
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
         self.status_bar.showMessage(
-            "Keys 1-6: switch modes  |  Q: quit  |  "
+            "Keys 1-8: switch modes  |  Q: quit  |  "
             "Left hand: primary control  |  Right hand: secondary control"
         )
 
@@ -246,6 +249,23 @@ class MainWindow(QMainWindow):
                 "• Pinch & Drag: Place Zero<br>"
                 "• Fist: Clear All Poles & Zeros"
             ),
+            Mode.SIGNAL_MATCH_GAME: (
+                "<b>Left Hand (Your Signal):</b><br>"
+                "• Y-axis: Frequency<br>"
+                "• Pinch: Amplitude<br>"
+                "• Wrist Angle: Phase<br>"
+                "• Fingers: Waveform<br><br>"
+                "<b>Right Hand (Game Controls):</b><br>"
+                "• Pinch: View Solution<br>"
+                "• Fist: Skip / New Target"
+            ),
+            Mode.IMAGE_FILTER: (
+                "<b>Right Hand:</b><br>"
+                "• Fist: Capture/Refresh Snapshot<br><br>"
+                "<b>Left Hand:</b><br>"
+                "• Fingers (1-5): Select Filter<br>"
+                "• Pinch / Y-Axis: Intensity"
+            )
         }
         
         self.guide_label.setText(
@@ -267,8 +287,8 @@ class MainWindow(QMainWindow):
         """Handle keyboard shortcuts for mode switching."""
         key = event.key()
 
-        # Keys 1–6 → switch modes
-        if Qt.Key.Key_1 <= key <= Qt.Key.Key_6:
+        # Keys 1–8 → switch modes
+        if Qt.Key.Key_1 <= key <= Qt.Key.Key_8:
             mode_num = key - Qt.Key.Key_1 + 1
             self.mode_manager.set_mode(mode_num)
             mode = Mode(mode_num)

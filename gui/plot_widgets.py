@@ -537,3 +537,128 @@ class TransformPlot(BasePlotWidget):
                     'Freq (rad/s)' if plane == 's' else 'Freq (Hz)',
                     color=TEXT_COLOR)
         pw.setLabel('left', 'dB', color=TEXT_COLOR)
+
+
+# ═══════════════════════════════════════════════════════════════
+#  MODE 7: SIGNAL MATCH GAME
+# ═══════════════════════════════════════════════════════════════
+
+class SignalMatchPlot(BasePlotWidget):
+    """
+    2-panel: Main view (target vs user signal), Progress/Score view.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(nrows=2, ncols=1, parent=parent)
+        
+        # Panel 1: Signals
+        self._l_target = self.plots[0].plot(pen=pg.mkPen(TEXT_COLOR, width=2, style=_DASH))
+        self._l_user = self.plots[0].plot(pen=pg.mkPen(ACCENT_4, width=3))
+        self.plots[0].setLabel('left', 'Amplitude', color=TEXT_COLOR)
+        self.plots[0].setYRange(-2.5, 2.5)
+        
+        self._solution_text = pg.TextItem("", color=ACCENT_3, anchor=(0, 0))
+        self._solution_text.setFont(QFont('Consolas', 11))
+        self.plots[0].addItem(self._solution_text)
+
+        # Panel 2: Score bar (using a BarGraphItem)
+        self._bar = pg.BarGraphItem(x=[0], height=[0], width=0.5, brush=ACCENT_2)
+        self.plots[1].addItem(self._bar)
+        self.plots[1].setYRange(0, 100)
+        self.plots[1].setXRange(-1, 1)
+        self.plots[1].hideAxis('bottom')
+        self.plots[1].setLabel('left', 'Match %', color=TEXT_COLOR)
+        
+        self._score_text = pg.TextItem("0%", color=TEXT_COLOR, anchor=(0.5, 0.5))
+        self._score_text.setFont(QFont('Consolas', 24, QFont.Weight.Bold))
+        self.plots[1].addItem(self._score_text)
+        self._score_text.setPos(0, 50)
+
+    def update_plot(self, data):
+        t = data.get("t", np.linspace(0, 1, 400))
+        
+        if "target" in data:
+            self._l_target.setData(t, data["target"])
+            
+        if "user" in data:
+            self._l_user.setData(t, data["user"])
+            
+        score = data.get("score", 0)
+        self._bar.setOpts(height=[score])
+        self._score_text.setText(f"{score:.1f}%")
+        
+        if score > 95:
+            self._bar.setOpts(brush=ACCENT_4) # Green
+            self._score_text.setColor(ACCENT_4)
+        elif score > 80:
+            self._bar.setOpts(brush=ACCENT_3) # Yellow
+            self._score_text.setColor(ACCENT_3)
+        else:
+            self._bar.setOpts(brush=ACCENT_2) # Red
+            self._score_text.setColor(TEXT_COLOR)
+            
+        if data.get("view_solution", False) and "target_params" in data:
+            tp = data["target_params"]
+            self._solution_text.setText(
+                f"TARGET SOLUTION:\n"
+                f"Waveform: {tp.get('waveform', '')}\n"
+                f"Freq: {tp.get('freq', 0):.1f} Hz\n"
+                f"Amp: {tp.get('amp', 0):.2f}\n"
+                f"Phase: {tp.get('phase', 0):.0f}°"
+            )
+            self._solution_text.setVisible(True)
+        else:
+            self._solution_text.setVisible(False)
+            
+        self.plots[0].setTitle(
+            f'Match the Target Signal!  |  Current Freq: {data.get("user_freq", 0):.1f}Hz',
+            color=ACCENT_1, size='10pt'
+        )
+
+# ═══════════════════════════════════════════════════════════════
+#  MODE 8: IMAGE FILTER LAB
+# ═══════════════════════════════════════════════════════════════
+
+class ImageFilterPlot(BasePlotWidget):
+    """
+    Shows two image panels side-by-side:
+    Left: Original snapshot
+    Right: Real-time filtered image
+    """
+    def __init__(self, parent=None):
+        super().__init__(nrows=1, ncols=2, parent=parent)
+        
+        self.plots[0].setTitle("Original Snapshot", color=ACCENT_1, size='10pt')
+        self.plots[1].setTitle("Filtered Result", color=ACCENT_4, size='10pt')
+        
+        # Hide axes for image display
+        for p in self.plots:
+            p.hideAxis('bottom')
+            p.hideAxis('left')
+            p.setAspectLocked(True)
+            p.invertY(True) # Images usually have origin at top-left
+            
+        self.img_orig = pg.ImageItem()
+        self.img_filt = pg.ImageItem()
+        
+        self.plots[0].addItem(self.img_orig)
+        self.plots[1].addItem(self.img_filt)
+
+    def update_plot(self, data):
+        # We expect data to contain 'original' and 'filtered' as numpy arrays
+        # OpenCV uses BGR natively, but PyQtGraph ImageItem needs (W, H, C) RGB
+        
+        if "original" in data and data["original"] is not None:
+            # OpenCV shape is (H, W, C), pyqtgraph expects (W, H, C)
+            orig_rgb = data["original"][..., ::-1] # BGR to RGB
+            orig_rgb = np.swapaxes(orig_rgb, 0, 1)
+            self.img_orig.setImage(orig_rgb, autoLevels=False)
+            
+        if "filtered" in data and data["filtered"] is not None:
+            filt_rgb = data["filtered"][..., ::-1] # BGR to RGB
+            filt_rgb = np.swapaxes(filt_rgb, 0, 1)
+            self.img_filt.setImage(filt_rgb, autoLevels=False)
+            
+        filter_type = data.get("filter_type", "None")
+        intensity = data.get("intensity", 0.0)
+        self.plots[1].setTitle(f"Filter: {filter_type} (Intensity: {intensity:.2f})", color=ACCENT_4, size='10pt')

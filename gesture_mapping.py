@@ -19,13 +19,15 @@ import time
 # ═══════════════════════════════════════════════════════════════
 
 class Mode(IntEnum):
-    """Six interactive DSP modes — switch with keys 1-6."""
+    """Seven interactive DSP modes — switch with keys 1-7."""
     SIGNAL_GENERATOR   = 1     # Signals & their properties
     CONVOLUTION        = 2     # Convolution visualizer
     FOURIER_LAB        = 3     # Fourier Series / DFT / FFT
     SAMPLING           = 4     # Sampling & reconstruction
     FILTER_DESIGN      = 5     # Filter design & application
     TRANSFORM_EXPLORER = 6     # Laplace & Z-transform
+    SIGNAL_MATCH_GAME  = 7     # Gamified signal matching
+    IMAGE_FILTER       = 8     # 2D Spatial filtering
 
 
 MODE_NAMES = {
@@ -35,6 +37,8 @@ MODE_NAMES = {
     Mode.SAMPLING:           "Sampling",
     Mode.FILTER_DESIGN:      "Filter Design",
     Mode.TRANSFORM_EXPLORER: "Transform Explorer",
+    Mode.SIGNAL_MATCH_GAME:  "Signal Match Game",
+    Mode.IMAGE_FILTER:       "Image Filter",
 }
 
 MODE_ICONS = {
@@ -44,6 +48,8 @@ MODE_ICONS = {
     Mode.SAMPLING:           "\U0001f39a",   # 🎚
     Mode.FILTER_DESIGN:      "\U0001f527",   # 🔧
     Mode.TRANSFORM_EXPLORER: "\U0001f4d0",   # 📐
+    Mode.SIGNAL_MATCH_GAME:  "\U0001f3ae",   # 🎮
+    Mode.IMAGE_FILTER:       "\U0001f3dd",   # 🏝
 }
 
 # BGR colours for OpenCV overlays
@@ -54,6 +60,8 @@ MODE_COLORS_BGR = {
     Mode.SAMPLING:           (255, 255, 100),   # Cyan
     Mode.FILTER_DESIGN:      (100, 100, 255),   # Red
     Mode.TRANSFORM_EXPLORER: (200, 100, 255),   # Purple
+    Mode.SIGNAL_MATCH_GAME:  (50, 255, 200),    # Lime Green
+    Mode.IMAGE_FILTER:       (255, 200, 100),   # Light Blue
 }
 
 # Hex colours for PySide6 / QSS
@@ -64,6 +72,8 @@ MODE_COLORS_HEX = {
     Mode.SAMPLING:           "#64FFFF",
     Mode.FILTER_DESIGN:      "#FF6464",
     Mode.TRANSFORM_EXPLORER: "#FF64C8",
+    Mode.SIGNAL_MATCH_GAME:  "#C8FF32",
+    Mode.IMAGE_FILTER:       "#64C8FF",
 }
 
 
@@ -188,7 +198,7 @@ class ModeManager:
         self.debouncer = GestureDebouncer(hold_time=0.3)
 
     def set_mode(self, mode_number):
-        """Set mode by number (1-6). Invalid numbers are ignored."""
+        """Set mode by number (1-7). Invalid numbers are ignored."""
         try:
             self.current_mode = Mode(mode_number)
         except ValueError:
@@ -222,6 +232,8 @@ class ModeManager:
             Mode.SAMPLING:           self._params_sampling,
             Mode.FILTER_DESIGN:      self._params_filter,
             Mode.TRANSFORM_EXPLORER: self._params_transform,
+            Mode.SIGNAL_MATCH_GAME:  self._params_game,
+            Mode.IMAGE_FILTER:       self._params_image_filter,
         }
         return extractors[self.current_mode](gesture_state)
 
@@ -414,3 +426,69 @@ class ModeManager:
             clear_all=clear_all, show_3d=show_3d,
             left_detected=left.detected, right_detected=right.detected,
         )
+
+    # ── Mode 7: Signal Match Game ──────────────────────────────
+
+    def _params_game(self, gs: GestureState) -> dict:
+        left, right = gs.left, gs.right
+
+        # Left hand → User Signal
+        freq  = map_range_log(1.0 - left.y, 0, 1, 1, 50) if left.detected else 5.0
+        amp   = map_range(left.pinch_distance, 0, 200, 0.1, 2.0)  if left.detected else 1.0
+        phase = map_range(left.wrist_angle, -90, 90, -180, 180) if left.detected else 0.0
+
+        wave_map = {0: "sine", 1: "sine", 2: "square",
+                    3: "triangle", 4: "sawtooth", 5: "sawtooth"}
+        waveform = wave_map.get(
+            self.debouncer.update("g_wave", left.finger_count if left.detected else 1), "sine")
+
+        # Right hand → Game Controls
+        view_solution = right.detected and right.pinching
+        new_target = right.detected and right.fist_closed
+
+        return dict(
+            freq=freq, amp=amp, phase=phase, waveform=waveform,
+            view_solution=view_solution, new_target=new_target,
+            left_detected=left.detected, right_detected=right.detected,
+        )
+
+    # ── Mode 8: Image Filter ────────────────────────────────────
+
+    def _params_image_filter(self, gs: GestureState) -> dict:
+        """
+        Left Hand:
+          - Fingers count: Filter Type (0=None, 1=Blur, 2=Sharpen, 3=Edge, 4=Emboss, 5=Grayscale)
+          - Pinch distance: Intensity/Threshold
+        Right Hand:
+          - Fist: Capture Snapshot
+        """
+        params = {
+            "filter_type": "None",
+            "intensity": 0.5,
+            "snapshot_requested": False
+        }
+
+        if gs.left.detected:
+            # Filter type selection
+            fingers = gs.left.finger_count
+            if fingers == 0:
+                params["filter_type"] = "None"
+            elif fingers == 1:
+                params["filter_type"] = "Blur"
+            elif fingers == 2:
+                params["filter_type"] = "Sharpen"
+            elif fingers == 3:
+                params["filter_type"] = "Edge"
+            elif fingers == 4:
+                params["filter_type"] = "Emboss"
+            elif fingers >= 5:
+                params["filter_type"] = "Grayscale"
+            
+            # Intensity from 0 to 1 based on vertical hand position (Y-axis)
+            # Y=0 is top (intensity=1.0), Y=1 is bottom (intensity=0.0)
+            params["intensity"] = map_range(1.0 - gs.left.y, 0.0, 1.0, 0.0, 1.0)
+
+        if gs.right.detected:
+            params["snapshot_requested"] = gs.right.fist_closed
+
+        return params

@@ -45,6 +45,8 @@ from transform_engine import (
     compute_transfer_function_z, stability_analysis_s,
     stability_analysis_z, format_transfer_function,
 )
+from image_engine import apply_image_filter
+import random
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -60,8 +62,9 @@ class AppController:
       4. Pushes plot data to the active plot widget
     """
 
-    def __init__(self, window: MainWindow):
+    def __init__(self, window: MainWindow, video_worker: VideoWorker):
         self.window = window
+        self.video_worker = video_worker
         self.sig_gen = SignalGenerator()
 
         # Convolution state
@@ -73,6 +76,13 @@ class AppController:
         self.transform_state = TransformState()
         self._prev_pole_pos = None
         self._prev_zero_pos = None
+
+        # Game state
+        self._game_target = self._generate_random_target()
+        self._game_cooldown = 0
+        
+        # Image Filter state
+        self._image_snapshot = None
 
         # Latest gesture state (updated by video worker, consumed by timer)
         self._latest_gs = GestureState()
@@ -121,6 +131,10 @@ class AppController:
                 self._process_filter(params)
             elif mode == Mode.TRANSFORM_EXPLORER:
                 self._process_transform(params)
+            elif mode == Mode.SIGNAL_MATCH_GAME:
+                self._process_game(params)
+            elif mode == Mode.IMAGE_FILTER:
+                self._process_image_filter(params)
         except Exception:
             pass
         finally:
@@ -515,6 +529,92 @@ class AppController:
 
         self.window.plot_widgets[Mode.TRANSFORM_EXPLORER].update_plot(plot_data)
 
+    # ── Mode 7: Signal Match Game ──────────────────────────────
+
+    def _generate_random_target(self):
+        """Generate a random target signal for the user to match."""
+        waveforms = ["sine", "square", "triangle", "sawtooth"]
+        # Use discrete values so it's easier to match
+        freq = random.choice([2.0, 5.0, 10.0, 20.0, 30.0, 40.0, 50.0])
+        amp = random.choice([0.5, 1.0, 1.5, 2.0])
+        phase = random.choice([-90.0, 0.0, 90.0, 180.0])
+        
+        return {
+            "waveform": random.choice(waveforms),
+            "freq": freq,
+            "amp": amp,
+            "phase": phase
+        }
+
+    def _process_game(self, params):
+        import time
+        now = time.time()
+        
+        if params.get("new_target") and now - self._game_cooldown > 1.0:
+            self._game_target = self._generate_random_target()
+            self._game_cooldown = now
+
+        duration = 1.0
+        sr = 400
+
+        # Generate User Signal
+        user_phase_rad = np.radians(params["phase"])
+        t, user_sig = self.sig_gen.generate(
+            params["waveform"], params["freq"],
+            params["amp"], user_phase_rad, duration, sr
+        )
+        
+        # Generate Target Signal
+        target = self._game_target
+        target_phase_rad = np.radians(target["phase"])
+        _, target_sig = self.sig_gen.generate(
+            target["waveform"], target["freq"],
+            target["amp"], target_phase_rad, duration, sr
+        )
+
+        # Compute Score (MSE to percentage)
+        mse = np.mean((user_sig - target_sig) ** 2)
+        score = max(0, 100 * (1 - (mse / 4.0)))
+        
+        # Auto-advance if perfect match
+        if score > 98.0 and now - self._game_cooldown > 2.0:
+            self._game_target = self._generate_random_target()
+            self._game_cooldown = now
+
+        plot_data = {
+            "t": t,
+            "user": user_sig,
+            "target": target_sig,
+            "score": score,
+            "view_solution": params.get("view_solution", False),
+            "target_params": target,
+            "user_freq": params["freq"]
+        }
+        self.window.plot_widgets[Mode.SIGNAL_MATCH_GAME].update_plot(plot_data)
+
+    # ── Mode 8: Image Filter Lab ───────────────────────────────
+
+    def _process_image_filter(self, params):
+        if params.get("snapshot_requested", False) or self._image_snapshot is None:
+            # Capture new frame from video worker
+            raw_frame = self.video_worker.get_raw_frame()
+            if raw_frame is not None:
+                self._image_snapshot = raw_frame
+
+        filtered = apply_image_filter(
+            self._image_snapshot,
+            filter_type=params.get("filter_type", "None"),
+            intensity=params.get("intensity", 0.0)
+        )
+
+        plot_data = {
+            "original": self._image_snapshot,
+            "filtered": filtered,
+            "filter_type": params.get("filter_type", "None"),
+            "intensity": params.get("intensity", 0.0)
+        }
+        self.window.plot_widgets[Mode.IMAGE_FILTER].update_plot(plot_data)
+
 
 # ═══════════════════════════════════════════════════════════════
 #  MAIN ENTRY POINT
@@ -527,12 +627,12 @@ def main():
     # Create main window
     window = MainWindow()
 
-    # Create controller
-    controller = AppController(window)
-
     # Create workers
     video_worker = VideoWorker(camera_index=0)
     audio_worker = AudioWorker(sample_rate=44100, block_size=1024)
+
+    # Create controller
+    controller = AppController(window, video_worker)
 
     # Connect video worker signals (QueuedConnection prevents video thread blocking)
     from PySide6.QtCore import Qt

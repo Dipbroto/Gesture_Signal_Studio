@@ -1,8 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════
-   style.qss — Dark Theme for Gesture Signal Studio
-   ═══════════════════════════════════════════════════════════════ */
-
-/* ── Global ─────────────────────────────────────────────────── */
 QWidget {
     background-color: #1a1a2e;
     color: #e0e0e0;
@@ -14,7 +9,6 @@ QMainWindow {
     background-color: #0f0f1e;
 }
 
-/* ── Labels ─────────────────────────────────────────────────── */
 QLabel {
     color: #c8c8d8;
     padding: 2px;
@@ -48,7 +42,6 @@ QLabel#param_label {
     padding: 2px 6px;
 }
 
-/* ── Group boxes / panels ───────────────────────────────────── */
 QGroupBox {
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 10px;
@@ -66,7 +59,6 @@ QGroupBox::title {
     font-size: 13px;
 }
 
-/* ── Buttons ────────────────────────────────────────────────── */
 QPushButton {
     background-color: rgba(255, 255, 255, 0.08);
     color: #d0d0e0;
@@ -91,7 +83,6 @@ QPushButton:checked {
     color: #ffffff;
 }
 
-/* Mode buttons — each mode gets its own accent on hover */
 QPushButton#mode_btn_1:checked { background-color: rgba(255, 200, 0, 0.25); border-color: #FFC800; }
 QPushButton#mode_btn_2:checked { background-color: rgba(100, 100, 255, 0.25); border-color: #6464FF; }
 QPushButton#mode_btn_3:checked { background-color: rgba(100, 255, 100, 0.25); border-color: #64FF64; }
@@ -99,7 +90,6 @@ QPushButton#mode_btn_4:checked { background-color: rgba(100, 255, 255, 0.25); bo
 QPushButton#mode_btn_5:checked { background-color: rgba(255, 100, 100, 0.25); border-color: #FF6464; }
 QPushButton#mode_btn_6:checked { background-color: rgba(255, 100, 200, 0.25); border-color: #FF64C8; }
 
-/* ── Tab bar ────────────────────────────────────────────────── */
 QTabWidget::pane {
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
@@ -128,7 +118,6 @@ QTabBar::tab:hover:!selected {
     color: #c0c0d0;
 }
 
-/* ── Scroll bars ────────────────────────────────────────────── */
 QScrollBar:vertical {
     width: 8px;
     background: transparent;
@@ -162,7 +151,6 @@ QScrollBar::handle:horizontal {
     min-width: 30px;
 }
 
-/* ── Splitter ───────────────────────────────────────────────── */
 QSplitter::handle {
     background-color: rgba(255, 255, 255, 0.06);
 }
@@ -175,7 +163,6 @@ QSplitter::handle:vertical {
     height: 3px;
 }
 
-/* ── Status bar ─────────────────────────────────────────────── */
 QStatusBar {
     background-color: #0f0f1e;
     color: #6677aa;
@@ -183,7 +170,6 @@ QStatusBar {
     font-size: 11px;
 }
 
-/* ── Tooltips ───────────────────────────────────────────────── */
 QToolTip {
     background-color: #2a2a3e;
     color: #d0d0e0;

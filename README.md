@@ -8,7 +8,7 @@ Your hands become a DSP control surface — fingers generate waveforms, pinch ge
 
 ---
 
-## Features — 6 Interactive Modes
+## Features — 9 Interactive Modes
 
 | Key | Mode | What It Demonstrates |
 |-----|------|---------------------|
@@ -18,6 +18,9 @@ Your hands become a DSP control surface — fingers generate waveforms, pinch ge
 | `4` | 🎚️ **Sampling** | Nyquist theorem, aliasing detection, sinc reconstruction, quantization |
 | `5` | 🔧 **Filter Design** | Butterworth/Chebyshev/Elliptic filters, Bode plots, pole-zero plots |
 | `6` | 📐 **Transform Explorer** | Laplace & Z-transform, pole-zero placement, stability analysis, ROC |
+| `7` | 🎮 **Signal Match Game** | Match a random target signal using gestures (waveform, frequency, amplitude, phase) |
+| `8` | 🏝 **Image Filter Lab** | Capture snapshots and apply 2D spatial convolution filters using hand gestures |
+| `9` | 🎥 **Video Filter Lab** | Interactively draw bounding boxes and apply real-time spatial filters on the live feed |
 
 ---
 
@@ -49,6 +52,7 @@ Your hands become a DSP control surface — fingers generate waveforms, pinch ge
 - **Pole-Zero Analysis**: Stability criteria, unit circle, j*ω axis
 - **Laplace Transform**: s-plane analysis, ROC, transfer functions H(s)
 - **Z-Transform**: z-plane analysis, discrete-time systems, H(z)
+- **Spatial Filtering**: 2D convolution, image blurring, sharpening, edge detection (Sobel)
 - **IIR Filtering**: Low-pass smoothing filter on hand landmarks (applied in real-time!)
 
 ---
@@ -64,7 +68,7 @@ Your hands become a DSP control surface — fingers generate waveforms, pinch ge
 ```bash
 # Clone the repository
 git clone <repo-link>
-cd 2-2_SIGNAL_8J3D9
+cd Gesture_Signal_Studio
 
 # Create virtual environment
 python -m venv venv
@@ -97,7 +101,7 @@ python main.py
 ```
 
 ### Keyboard Shortcuts
-- `1`–`6`: Switch between modes
+- `1`–`9`: Switch between modes
 - `Q`: Quit
 
 ### Testing Individual Engines
@@ -116,7 +120,7 @@ python transform_engine.py
 ## Project Structure
 
 ```
-2-2_SIGNAL_8J3D9/
+Gesture_Signal_Studio/
 ├── main.py                 # Main entry point — wires everything together
 ├── hand_tracker.py         # MediaPipe hand tracking + gesture detection
 ├── gesture_mapping.py      # Gesture → DSP parameter mapping
@@ -126,6 +130,7 @@ python transform_engine.py
 ├── sampling_engine.py      # Mode 4: Sampling, reconstruction, aliasing
 ├── filter_engine.py        # Mode 5: Filter design & analysis
 ├── transform_engine.py     # Mode 6: Laplace & Z-transform
+├── image_engine.py         # Mode 8 & 9: Spatial image convolution
 ├── audio_dsp.py            # Real-time audio filtering
 ├── gui/
 │   ├── main_window.py      # PySide6 main window

@@ -1,33 +1,18 @@
-"""
-gesture_mapping.py — Gesture → Parameter Mapping & Mode Management
-
-Translates raw hand-tracking data into DSP parameters for each mode.
-
-Signal processing concepts used here:
-  • map_range()     — linear signal scaling:  y = a·x + b
-  • map_range_log() — logarithmic mapping (frequency perception is log)
-  • GestureDebouncer — sample-and-hold filtering of discrete events
-"""
-
 from dataclasses import dataclass, field
 from enum import IntEnum
 import time
 
 
-# ═══════════════════════════════════════════════════════════════
-#  MODE DEFINITIONS
-# ═══════════════════════════════════════════════════════════════
-
 class Mode(IntEnum):
-    """Seven interactive DSP modes — switch with keys 1-7."""
-    SIGNAL_GENERATOR   = 1     # Signals & their properties
-    CONVOLUTION        = 2     # Convolution visualizer
-    FOURIER_LAB        = 3     # Fourier Series / DFT / FFT
-    SAMPLING           = 4     # Sampling & reconstruction
-    FILTER_DESIGN      = 5     # Filter design & application
-    TRANSFORM_EXPLORER = 6     # Laplace & Z-transform
-    SIGNAL_MATCH_GAME  = 7     # Gamified signal matching
-    IMAGE_FILTER       = 8     # 2D Spatial filtering
+    SIGNAL_GENERATOR   = 1
+    CONVOLUTION        = 2
+    FOURIER_LAB        = 3
+    SAMPLING           = 4
+    FILTER_DESIGN      = 5
+    TRANSFORM_EXPLORER = 6
+    SIGNAL_MATCH_GAME  = 7
+    IMAGE_FILTER       = 8
+    VIDEO_FILTER       = 9
 
 
 MODE_NAMES = {
@@ -39,32 +24,33 @@ MODE_NAMES = {
     Mode.TRANSFORM_EXPLORER: "Transform Explorer",
     Mode.SIGNAL_MATCH_GAME:  "Signal Match Game",
     Mode.IMAGE_FILTER:       "Image Filter",
+    Mode.VIDEO_FILTER:       "Video Filter Lab",
 }
 
 MODE_ICONS = {
-    Mode.SIGNAL_GENERATOR:   "\U0001f3b5",   # 🎵
-    Mode.CONVOLUTION:        "\U0001f504",   # 🔄
-    Mode.FOURIER_LAB:        "\U0001f4ca",   # 📊
-    Mode.SAMPLING:           "\U0001f39a",   # 🎚
-    Mode.FILTER_DESIGN:      "\U0001f527",   # 🔧
-    Mode.TRANSFORM_EXPLORER: "\U0001f4d0",   # 📐
-    Mode.SIGNAL_MATCH_GAME:  "\U0001f3ae",   # 🎮
-    Mode.IMAGE_FILTER:       "\U0001f3dd",   # 🏝
+    Mode.SIGNAL_GENERATOR:   "\U0001f3b5",
+    Mode.CONVOLUTION:        "\U0001f504",
+    Mode.FOURIER_LAB:        "\U0001f4ca",
+    Mode.SAMPLING:           "\U0001f39a",
+    Mode.FILTER_DESIGN:      "\U0001f527",
+    Mode.TRANSFORM_EXPLORER: "\U0001f4d0",
+    Mode.SIGNAL_MATCH_GAME:  "\U0001f3ae",
+    Mode.IMAGE_FILTER:       "\U0001f3dd",
+    Mode.VIDEO_FILTER:       "\U0001f3a5",
 }
 
-# BGR colours for OpenCV overlays
 MODE_COLORS_BGR = {
-    Mode.SIGNAL_GENERATOR:   (0, 200, 255),    # Orange
-    Mode.CONVOLUTION:        (255, 100, 100),   # Blue
-    Mode.FOURIER_LAB:        (100, 255, 100),   # Green
-    Mode.SAMPLING:           (255, 255, 100),   # Cyan
-    Mode.FILTER_DESIGN:      (100, 100, 255),   # Red
-    Mode.TRANSFORM_EXPLORER: (200, 100, 255),   # Purple
-    Mode.SIGNAL_MATCH_GAME:  (50, 255, 200),    # Lime Green
-    Mode.IMAGE_FILTER:       (255, 200, 100),   # Light Blue
+    Mode.SIGNAL_GENERATOR:   (0, 200, 255),
+    Mode.CONVOLUTION:        (255, 100, 100),
+    Mode.FOURIER_LAB:        (100, 255, 100),
+    Mode.SAMPLING:           (255, 255, 100),
+    Mode.FILTER_DESIGN:      (100, 100, 255),
+    Mode.TRANSFORM_EXPLORER: (200, 100, 255),
+    Mode.SIGNAL_MATCH_GAME:  (50, 255, 200),
+    Mode.IMAGE_FILTER:       (255, 200, 100),
+    Mode.VIDEO_FILTER:       (100, 255, 255),
 }
 
-# Hex colours for PySide6 / QSS
 MODE_COLORS_HEX = {
     Mode.SIGNAL_GENERATOR:   "#FFC800",
     Mode.CONVOLUTION:        "#6464FF",
@@ -74,49 +60,33 @@ MODE_COLORS_HEX = {
     Mode.TRANSFORM_EXPLORER: "#FF64C8",
     Mode.SIGNAL_MATCH_GAME:  "#C8FF32",
     Mode.IMAGE_FILTER:       "#64C8FF",
+    Mode.VIDEO_FILTER:       "#FFFF64",
 }
 
 
-# ═══════════════════════════════════════════════════════════════
-#  GESTURE STATE DATA CLASSES
-# ═══════════════════════════════════════════════════════════════
-
 @dataclass
 class HandState:
-    """State of a single hand — populated from hand_tracker data."""
     detected: bool = False
-    x: float = 0.5                  # normalised x  [0, 1]
-    y: float = 0.5                  # normalised y  [0, 1]
-    pinch_distance: float = 100.0   # pixels
+    x: float = 0.5
+    y: float = 0.5
+    pinch_distance: float = 100.0
     pinching: bool = False
-    pinch_point: tuple = (0, 0)     # pixel coords of pinch midpoint
+    pinch_point: tuple = (0, 0)
     finger_count: int = 0
-    wrist_angle: float = 0.0        # degrees
+    wrist_angle: float = 0.0
     fist_closed: bool = False
-    center: tuple = (0, 0)          # pixel coords of palm centre
+    center: tuple = (0, 0)
 
 
 @dataclass
 class GestureState:
-    """Complete gesture state for both hands + frame dimensions."""
     left: HandState  = field(default_factory=HandState)
     right: HandState = field(default_factory=HandState)
     frame_width: int  = 640
     frame_height: int = 480
 
 
-# ═══════════════════════════════════════════════════════════════
-#  RANGE MAPPING UTILITIES
-# ═══════════════════════════════════════════════════════════════
-
 def map_range(value, in_min, in_max, out_min, out_max):
-    """
-    Linear mapping with clamping:
-
-        y = out_min + (x − in_min) / (in_max − in_min) · (out_max − out_min)
-
-    Analogous to signal amplitude scaling:  y(t) = A·x(t) + B
-    """
     value = max(in_min, min(in_max, value))
     if in_max == in_min:
         return out_min
@@ -125,41 +95,21 @@ def map_range(value, in_min, in_max, out_min, out_max):
 
 
 def map_range_log(value, in_min, in_max, out_min, out_max):
-    """
-    Logarithmic mapping — useful for frequency parameters where
-    human perception follows a log scale (octaves).
-
-        y = out_min · (out_max / out_min) ^ normalised
-    """
     value = max(in_min, min(in_max, value))
     if in_max == in_min:
         return out_min
     normalised = (value - in_min) / (in_max - in_min)
     if out_min <= 0:
-        out_min = 1e-6      # avoid log(0)
+        out_min = 1e-6
     return out_min * (out_max / out_min) ** normalised
 
 
-# ═══════════════════════════════════════════════════════════════
-#  GESTURE DEBOUNCER
-# ═══════════════════════════════════════════════════════════════
-
 class GestureDebouncer:
-    """
-    Debounces discrete gesture events (e.g. finger-count changes).
-
-    Conceptually this is a *sample-and-hold* with a minimum hold
-    time — the output only changes when the input has been stable
-    for `hold_time` seconds.  It prevents spurious mode-switching
-    caused by brief flickering in hand detection.
-    """
-
     def __init__(self, hold_time=0.3):
         self.hold_time = hold_time
-        self._values = {}   # key → (stable_val, candidate_val, timestamp)
+        self._values = {}
 
     def update(self, key, raw_value):
-        """Feed a new raw value; returns the debounced (stable) value."""
         now = time.time()
 
         if key not in self._values:
@@ -169,11 +119,9 @@ class GestureDebouncer:
         stable, candidate, ts = self._values[key]
 
         if raw_value == candidate:
-            # Same candidate held — check if long enough
             if now - ts >= self.hold_time:
                 stable = candidate
         else:
-            # New candidate — reset timer
             candidate = raw_value
             ts = now
 
@@ -181,24 +129,12 @@ class GestureDebouncer:
         return stable
 
 
-# ═══════════════════════════════════════════════════════════════
-#  MODE MANAGER
-# ═══════════════════════════════════════════════════════════════
-
 class ModeManager:
-    """
-    Manages the active mode and extracts mode-specific DSP
-    parameters from the current GestureState.
-
-    Switch modes with keyboard keys 1–6.
-    """
-
     def __init__(self):
         self.current_mode = Mode.SIGNAL_GENERATOR
         self.debouncer = GestureDebouncer(hold_time=0.3)
 
     def set_mode(self, mode_number):
-        """Set mode by number (1-7). Invalid numbers are ignored."""
         try:
             self.current_mode = Mode(mode_number)
         except ValueError:
@@ -221,10 +157,6 @@ class ModeManager:
         return MODE_COLORS_HEX[self.current_mode]
 
     def extract_parameters(self, gesture_state: GestureState) -> dict:
-        """
-        Route to the mode-specific parameter extractor.
-        Returns a dict of DSP parameter names → values.
-        """
         extractors = {
             Mode.SIGNAL_GENERATOR:   self._params_signal_generator,
             Mode.CONVOLUTION:        self._params_convolution,
@@ -234,25 +166,22 @@ class ModeManager:
             Mode.TRANSFORM_EXPLORER: self._params_transform,
             Mode.SIGNAL_MATCH_GAME:  self._params_game,
             Mode.IMAGE_FILTER:       self._params_image_filter,
+            Mode.VIDEO_FILTER:       self._params_video_filter,
         }
-        return extractors[self.current_mode](gesture_state)
+        return extractors.get(self.current_mode, lambda gs: {})(gesture_state)
 
-    # ── Mode 1: Signal Generator ────────────────────────────────
 
     def _params_signal_generator(self, gs: GestureState) -> dict:
         left, right = gs.left, gs.right
 
-        # Left hand → Signal A
         freq_a  = map_range_log(1.0 - left.y, 0, 1, 1, 50) if left.detected else 5.0
         amp_a   = map_range(left.pinch_distance, 0, 200, 0, 2)  if left.detected else 1.0
         phase_a = map_range(left.wrist_angle, -90, 90, -180, 180) if left.detected else 0.0
 
-        # Right hand → Signal B
         freq_b  = map_range_log(1.0 - right.y, 0, 1, 1, 50) if right.detected else 5.0
         amp_b   = map_range(right.pinch_distance, 0, 200, 0, 2)  if right.detected else 1.0
         phase_b = map_range(right.wrist_angle, -90, 90, -180, 180) if right.detected else 0.0
 
-        # Waveform type from finger count (debounced)
         wave_map = {0: "sine", 1: "sine", 2: "square",
                     3: "triangle", 4: "sawtooth", 5: "sawtooth"}
         wf_a = wave_map.get(
@@ -260,7 +189,6 @@ class ModeManager:
         wf_b = wave_map.get(
             self.debouncer.update("wave_R", right.finger_count if right.detected else 1), "sine")
 
-        # Operation: fist → multiply, open → add
         operation = "multiply" if (left.detected and left.fist_closed) else "add"
 
         return dict(
@@ -270,20 +198,16 @@ class ModeManager:
             left_detected=left.detected, right_detected=right.detected,
         )
 
-    # ── Mode 2: Convolution ─────────────────────────────────────
 
     def _params_convolution(self, gs: GestureState) -> dict:
         left, right = gs.left, gs.right
 
-        # Hand positions for drawing
         input_pos  = (left.x, left.y)   if left.detected  else None
         kernel_pos = (right.x, right.y) if right.detected else None
 
-        # Pinch → freeze animation
         freeze = ((left.detected and left.pinching) or
                   (right.detected and right.pinching))
 
-        # Finger count → preset signal shape
         shape_map = {0: "impulse", 1: "rect_pulse", 2: "triangle",
                      3: "exponential", 4: "gaussian", 5: "sinc"}
         input_shape = shape_map.get(
@@ -293,9 +217,7 @@ class ModeManager:
             self.debouncer.update("cK", right.finger_count if right.detected else 1),
             "rect_pulse")
 
-        # Left hand Y → input signal width/duration
         input_width = map_range(1.0 - left.y, 0, 1, 3, 30) if left.detected else 10
-        # Right hand Y → kernel width
         kernel_width = map_range(1.0 - right.y, 0, 1, 3, 30) if right.detected else 5
 
         return dict(
@@ -305,7 +227,6 @@ class ModeManager:
             left_detected=left.detected, right_detected=right.detected,
         )
 
-    # ── Mode 3: Fourier Lab ─────────────────────────────────────
 
     def _params_fourier(self, gs: GestureState) -> dict:
         left, right = gs.left, gs.right
@@ -326,7 +247,6 @@ class ModeManager:
             self.debouncer.update("win", left.finger_count if left.detected else 0),
             "rectangular")
 
-        # Waveform for Fourier series synthesis
         wave_map = {0: "square", 1: "square", 2: "sawtooth",
                     3: "triangle", 4: "pulse", 5: "custom"}
         target_wave = wave_map.get(
@@ -341,7 +261,6 @@ class ModeManager:
             left_detected=left.detected, right_detected=right.detected,
         )
 
-    # ── Mode 4: Sampling ────────────────────────────────────────
 
     def _params_sampling(self, gs: GestureState) -> dict:
         left, right = gs.left, gs.right
@@ -364,7 +283,6 @@ class ModeManager:
             left_detected=left.detected, right_detected=right.detected,
         )
 
-    # ── Mode 5: Filter Design ──────────────────────────────────
 
     def _params_filter(self, gs: GestureState) -> dict:
         left, right = gs.left, gs.right
@@ -392,19 +310,17 @@ class ModeManager:
             left_detected=left.detected, right_detected=right.detected,
         )
 
-    # ── Mode 6: Transform Explorer ─────────────────────────────
 
     def _params_transform(self, gs: GestureState) -> dict:
         left, right = gs.left, gs.right
 
-        # Pinch + drag → place poles / zeros
         pole_pos = None
         zero_pos = None
 
         if left.detected and left.pinching:
             pole_pos = (
                 map_range(left.x, 0, 1, -3, 3),
-                map_range(left.y, 0, 1, 3, -3),   # invert y
+                map_range(left.y, 0, 1, 3, -3),
             )
 
         if right.detected and right.pinching:
@@ -413,7 +329,6 @@ class ModeManager:
                 map_range(right.y, 0, 1, 3, -3),
             )
 
-        # Finger count → s-plane vs z-plane
         plane_idx = self.debouncer.update(
             "plane", left.finger_count if left.detected else 1)
         plane = "z" if plane_idx >= 3 else "s"
@@ -427,12 +342,10 @@ class ModeManager:
             left_detected=left.detected, right_detected=right.detected,
         )
 
-    # ── Mode 7: Signal Match Game ──────────────────────────────
 
     def _params_game(self, gs: GestureState) -> dict:
         left, right = gs.left, gs.right
 
-        # Left hand → User Signal
         freq  = map_range_log(1.0 - left.y, 0, 1, 1, 50) if left.detected else 5.0
         amp   = map_range(left.pinch_distance, 0, 200, 0.1, 2.0)  if left.detected else 1.0
         phase = map_range(left.wrist_angle, -90, 90, -180, 180) if left.detected else 0.0
@@ -442,7 +355,6 @@ class ModeManager:
         waveform = wave_map.get(
             self.debouncer.update("g_wave", left.finger_count if left.detected else 1), "sine")
 
-        # Right hand → Game Controls
         view_solution = right.detected and right.pinching
         new_target = right.detected and right.fist_closed
 
@@ -452,16 +364,8 @@ class ModeManager:
             left_detected=left.detected, right_detected=right.detected,
         )
 
-    # ── Mode 8: Image Filter ────────────────────────────────────
 
     def _params_image_filter(self, gs: GestureState) -> dict:
-        """
-        Left Hand:
-          - Fingers count: Filter Type (0=None, 1=Blur, 2=Sharpen, 3=Edge, 4=Emboss, 5=Grayscale)
-          - Pinch distance: Intensity/Threshold
-        Right Hand:
-          - Fist: Capture Snapshot
-        """
         params = {
             "filter_type": "None",
             "intensity": 0.5,
@@ -469,7 +373,6 @@ class ModeManager:
         }
 
         if gs.left.detected:
-            # Filter type selection
             fingers = gs.left.finger_count
             if fingers == 0:
                 params["filter_type"] = "None"
@@ -483,12 +386,44 @@ class ModeManager:
                 params["filter_type"] = "Emboss"
             elif fingers >= 5:
                 params["filter_type"] = "Grayscale"
-            
-            # Intensity from 0 to 1 based on vertical hand position (Y-axis)
-            # Y=0 is top (intensity=1.0), Y=1 is bottom (intensity=0.0)
+
             params["intensity"] = map_range(1.0 - gs.left.y, 0.0, 1.0, 0.0, 1.0)
 
         if gs.right.detected:
             params["snapshot_requested"] = gs.right.fist_closed
+
+        return params
+
+
+    def _params_video_filter(self, gs: GestureState) -> dict:
+        params = {
+            "filter_type": "None",
+            "intensity": 0.5,
+            "right_pinching": False,
+            "right_x": 0.5,
+            "right_y": 0.5
+        }
+
+        if gs.left.detected:
+            fingers = gs.left.finger_count
+            if fingers == 0:
+                params["filter_type"] = "None"
+            elif fingers == 1:
+                params["filter_type"] = "Blur"
+            elif fingers == 2:
+                params["filter_type"] = "Sharpen"
+            elif fingers == 3:
+                params["filter_type"] = "Edge"
+            elif fingers == 4:
+                params["filter_type"] = "Emboss"
+            elif fingers >= 5:
+                params["filter_type"] = "Grayscale"
+
+            params["intensity"] = map_range(1.0 - gs.left.y, 0.0, 1.0, 0.0, 1.0)
+
+        if gs.right.detected:
+            params["right_pinching"] = gs.right.pinching
+            params["right_x"] = gs.right.x
+            params["right_y"] = gs.right.y
 
         return params

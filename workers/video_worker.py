@@ -5,6 +5,7 @@ Runs the camera capture and hand-tracking loop on a background thread,
 emitting PySide6 signals with each processed frame and gesture state.
 """
 
+import time
 import cv2 as cv
 import mediapipe as mp
 from mediapipe.tasks import python
@@ -43,6 +44,7 @@ class VideoWorker(QThread):
         self._mode_name = "Signal Generator"
         self._mode_color = (0, 200, 255)
         self._mutex = QMutex()
+        self._frame_buf = None
 
         # MediaPipe detector (created in run() so it lives in the worker thread)
         self._detector = None
@@ -73,6 +75,8 @@ class VideoWorker(QThread):
         self._detector = vision.HandLandmarker.create_from_options(options)
 
         camera = cv.VideoCapture(self.camera_index)
+        camera.set(cv.CAP_PROP_FRAME_WIDTH, 640)
+        camera.set(cv.CAP_PROP_FRAME_HEIGHT, 480)
         if not camera.isOpened():
             print("VideoWorker: camera not opened")
             return
@@ -82,6 +86,8 @@ class VideoWorker(QThread):
         prev_right = None
 
         while self._running:
+            t_start = time.perf_counter()
+
             ret, frame = camera.read()
             if not ret:
                 continue
@@ -89,7 +95,7 @@ class VideoWorker(QThread):
             frame = cv.flip(frame, 1)
             h, w, _ = frame.shape
 
-            # Detect hands
+            # Detect hands — MediaPipe needs RGB
             rgb = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             result = self._detector.detect(mp_image)
@@ -130,7 +136,7 @@ class VideoWorker(QThread):
                 else:
                     gs.right = hand
 
-            # Draw annotations on frame
+            # Draw annotations on BGR frame (correct colors for OpenCV)
             annotated = draw_landmarks(frame, smoothed_hands)
 
             for i, (points, label) in enumerate(zip(smoothed_hands, labels)):
@@ -148,13 +154,19 @@ class VideoWorker(QThread):
                        (w // 2 - 100, h - 20),
                        cv.FONT_HERSHEY_SIMPLEX, 0.7, mode_color, 2, cv.LINE_AA)
 
-            # Convert BGR → RGB → QImage
-            rgb_out = cv.cvtColor(annotated, cv.COLOR_BGR2RGB)
-            qimg = QImage(rgb_out.data, w, h, 3 * w, QImage.Format.Format_RGB888)
-            self.frame_ready.emit(qimg.copy())
+            # Single BGR→RGB conversion at the end for QImage
+            self._frame_buf = cv.cvtColor(annotated, cv.COLOR_BGR2RGB)
+            qimg = QImage(self._frame_buf.data, w, h, 3 * w, QImage.Format.Format_RGB888)
+            self.frame_ready.emit(qimg)
 
             # Emit gesture state
             self.gesture_updated.emit(gs)
+
+            # Frame rate limiter (~30 fps / min 33ms per frame)
+            elapsed = time.perf_counter() - t_start
+            sleep_time = 0.033 - elapsed
+            if sleep_time > 0:
+                time.sleep(sleep_time)
 
         camera.release()
         self._detector.close()

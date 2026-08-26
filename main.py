@@ -74,34 +74,41 @@ class AppController:
         self._prev_pole_pos = None
         self._prev_zero_pos = None
 
-        # Throttle plot updates (~20 FPS)
-        self._frame_count = 0
-
-        # Latest gesture state
+        # Latest gesture state (updated by video worker, consumed by timer)
         self._latest_gs = GestureState()
+        self._latest_params = {}
+        self._is_processing = False
+
+        # Plot update timer — decoupled from camera at ~8 FPS
+        from PySide6.QtCore import QTimer
+        self._plot_timer = QTimer()
+        self._plot_timer.setInterval(125)  # 125ms = 8 FPS
+        self._plot_timer.timeout.connect(self._on_plot_tick)
+        self._plot_timer.start()
 
     def on_gesture_updated(self, gs: GestureState):
-        """Called each time VideoWorker emits new gesture data."""
+        """Called each time VideoWorker emits new gesture data.
+        Only stores the latest state — actual DSP runs on the timer."""
         self._latest_gs = gs
         self.window.update_hand_status(gs)
-
-        # Extract parameters via ModeManager
         params = self.window.mode_manager.extract_parameters(gs)
         self.window._update_param_display(params)
+        self._latest_params = params
 
-        if getattr(self, '_is_processing', False):
+    def _on_plot_tick(self):
+        """Timer-driven DSP + plot update — decoupled from camera FPS."""
+        if self._is_processing:
             return
         self._is_processing = True
 
-        try:
-            # Throttle: update plots every 4th frame (~7.5 FPS)
-            self._frame_count += 1
-            if self._frame_count % 4 != 0:
-                return
+        params = self._latest_params
+        if not params:
+            self._is_processing = False
+            return
 
-            # Route to mode-specific processing
+        try:
             mode = self.window.mode_manager.current_mode
-            
+
             if mode == Mode.SIGNAL_GENERATOR:
                 self._process_signal_generator(params)
             elif mode == Mode.CONVOLUTION:
@@ -114,8 +121,7 @@ class AppController:
                 self._process_filter(params)
             elif mode == Mode.TRANSFORM_EXPLORER:
                 self._process_transform(params)
-        except Exception as e:
-            # Don't crash on DSP errors — just skip the frame
+        except Exception:
             pass
         finally:
             self._is_processing = False
@@ -225,7 +231,7 @@ class AppController:
     # ── Mode 3: Fourier Lab ─────────────────────────────────────
 
     def _process_fourier(self, params):
-        sr = 1000
+        sr = 500
         duration = 1.0
         N = int(sr * duration)
         t = np.linspace(0, duration, N, endpoint=False)
@@ -293,7 +299,7 @@ class AppController:
 
         # Generate continuous signal
         t_cont, x_cont = generate_continuous(
-            params["signal_type"], freq, duration, oversample_rate=10000
+            params["signal_type"], freq, duration, oversample_rate=2000
         )
 
         # Sample it
@@ -528,9 +534,12 @@ def main():
     video_worker = VideoWorker(camera_index=0)
     audio_worker = AudioWorker(sample_rate=44100, block_size=1024)
 
-    # Connect video worker signals
-    video_worker.frame_ready.connect(window.video_widget.update_frame)
-    video_worker.gesture_updated.connect(controller.on_gesture_updated)
+    # Connect video worker signals (QueuedConnection prevents video thread blocking)
+    from PySide6.QtCore import Qt
+    video_worker.frame_ready.connect(
+        window.video_widget.update_frame, Qt.ConnectionType.QueuedConnection)
+    video_worker.gesture_updated.connect(
+        controller.on_gesture_updated, Qt.ConnectionType.QueuedConnection)
 
     # Start workers
     video_worker.start()
